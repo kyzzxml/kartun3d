@@ -1,0 +1,25 @@
+name: Render K1
+on: workflow_dispatch
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: unzip -o kartun-3d.zip
+      - working-directory: kartun-3d/template
+        run: |
+          npm install --legacy-peer-deps
+          sed -i 's/; #include <tonemapping_fragment>/;\n#include <tonemapping_fragment>/' src/cartoon/engine.tsx
+          npx remotion render src/index.tsx K1 out/K1.mp4 --gl=swangle --concurrency=2
+      - working-directory: kartun-3d/template
+        run: node tools/finish.mjs out/K1.mp4
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-K1
+          path: kartun-3d/template/out
